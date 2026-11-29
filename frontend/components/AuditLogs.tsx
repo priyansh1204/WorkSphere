@@ -1,0 +1,2 @@
+import {Props,useData} from '../lib/workspace';import {Panel,State,Table} from './Shared';
+export default function AuditLogs({token}:Props){const q=useData<any[]>(token,'/audit');return <Panel title="Audit history (latest 100)"><State query={q}/><Table rows={q.data||[]} columns={[["Event",r=>r.id],["Action",r=>r.action],["Actor",r=>r.actor],["Task",r=>r.task_id],["Time",r=>r.created_at?new Date(r.created_at).toLocaleString():'—'],["Details",r=><details><summary>View changes</summary><pre>{JSON.stringify(r.details,null,2)}</pre></details>]]}/></Panel>}
