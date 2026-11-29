@@ -1,3 +1,4 @@
+import { registerCoreRoutes } from './routes/core.js';
 import express from 'express'; import cors from 'cors'; import helmet from 'helmet'; import rateLimit from 'express-rate-limit'; import jwt from 'jsonwebtoken'; import bcrypt from 'bcryptjs'; import crypto from 'node:crypto'; import {z} from 'zod'; import {db} from './db.js'; import {taskUpdate,name} from './validation.js';
 const app=express(); const secret=process.env.JWT_SECRET; if(!secret||secret.length<32) throw Error('JWT_SECRET too short');
 app.use(helmet(),cors({origin:'http://localhost:3000'}),express.json({limit:'64kb'}));
@@ -16,6 +17,7 @@ api.post('/logout',wrap(async(req,res)=>{await db.query('DELETE FROM refresh_tok
 api.use(wrap(async(req,res,next)=>{let t;try{t=jwt.verify(req.headers.authorization?.split(' ')[1]||'',secret)}catch{return res.sendStatus(401)}const {rows:[m]}=await db.query('SELECT role FROM memberships WHERE org_id=$1 AND id=$2',[t.org,t.sub]);if(!m)return res.sendStatus(403);req.user={id:t.sub,org:t.org,role:m.role};next()}));
 const managers=(req,res,next)=>['owner','manager'].includes(req.user.role)?next():res.sendStatus(403);
 const writers=(req,res,next)=>req.user.role!=='auditor'?next():res.sendStatus(403);
+registerCoreRoutes(api, wrap, managers);
 for(const table of ['projects','tasks','audit','notifications'])api.get('/'+table,wrap(async(req,res)=>{const offset=z.coerce.number().int().min(0).max(100000).default(0).parse(req.query.offset);res.json((await db.query(`SELECT * FROM ${table} WHERE org_id=$1 ORDER BY ${table==='notifications'?'event_id':'id'} DESC LIMIT 100 OFFSET $2`,[req.user.org,offset])).rows)}));
 api.get('/me', (req,res)=>res.json(req.user));
 api.post('/projects',managers,wrap(async(req,res)=>res.status(201).json((await db.query('INSERT INTO projects(org_id,name) VALUES($1,$2) RETURNING *',[req.user.org,name.parse(req.body.name)])).rows[0])));
