@@ -26,6 +26,7 @@ services:
       PGDATABASE: worksphere
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET}
       DEMO_PASSWORD: ${DEMO_PASSWORD:?set DEMO_PASSWORD}
+      SEED_DEMO: ${SEED_DEMO:-true}
       REDIS_HOST: redis
       ANALYTICS_URL: http://analytics:8000
     depends_on:
@@ -33,6 +34,7 @@ services:
       redis: {condition: service_started}
     ports: ['127.0.0.1:4000:4000']
   worker:
+    restart: unless-stopped
     build: ./backend
     command: [node, worker.js]
     environment: *env

@@ -15,7 +15,7 @@ const worker = new Worker(
     async job => {
         await db.query(
             `INSERT INTO notifications(event_id, org_id, message)
-             SELECT id, org_id, CASE action WHEN 'task.created' THEN 'Task created' WHEN 'task.deleted' THEN 'Task deleted' ELSE 'Task updated' END
+             SELECT id, org_id, CASE action WHEN 'task.created' THEN 'Task created' WHEN 'task.deleted' THEN 'Task deleted' ELSE 'Task updated' END || ': ' || COALESCE(details->'after'->>'title',details->'before'->>'title','Task #' || task_id::text,'Activity')
              FROM audit
              WHERE id = $1
              ON CONFLICT DO NOTHING`,
@@ -60,6 +60,7 @@ async function poll() {
                 {
                     jobId: `event-${row.id}`,
                     attempts: 5,
+                    removeOnComplete: true,
                     backoff: {
                         type: 'exponential',
                         delay: 1000

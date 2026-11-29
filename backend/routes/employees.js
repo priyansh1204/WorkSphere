@@ -93,7 +93,7 @@ export function registerEmployeeRoutes(api, wrap, managers) {
     api.get('/invitations', ownerOnly, wrap(async (req, res) => {
 
         const { rows } = await db.query(
-            `SELECT id,email,role,status,expires_at,created_at
+            `SELECT id,email,role,CASE WHEN status='PENDING' AND expires_at<=NOW() THEN 'EXPIRED' ELSE status END AS status,expires_at,created_at
              FROM invitations
              WHERE org_id=$1 ORDER BY id DESC`,
             [req.user.org]
