@@ -16,8 +16,8 @@ export function registerTaskRoutes(api, wrap, managers, writers) {
     const taskSchema = z.object({
         title: z.string().trim().min(1).max(200),
         description: z.string().max(5000).nullable().optional(),
-        status: statusSchema.default('TODO'),
-        priority: prioritySchema.default('MEDIUM'),
+        status: statusSchema,
+        priority: prioritySchema,
         assigned_to: z.number().int().positive().nullable().optional(),
         milestone_id: z.number().int().positive().nullable().optional(),
         parent_task_id: z.number().int().positive().nullable().optional(),
@@ -96,7 +96,7 @@ export function registerTaskRoutes(api, wrap, managers, writers) {
     // Create an advanced task
     api.post('/tasks', managers, wrap(async (req, res) => {
 
-        const data = taskSchema.extend({
+        const data = taskSchema.extend({status: statusSchema.default('TODO'), priority: prioritySchema.default('MEDIUM'),
             project_id: z.number().int().positive()
         }).parse(req.body);
 
@@ -398,3 +398,4 @@ export function registerTaskRoutes(api, wrap, managers, writers) {
 
     
 }
+

@@ -15,7 +15,7 @@ export function registerProjectRoutes(api, wrap, managers) {
             'ACTIVE',
             'COMPLETED',
             'ARCHIVED'
-        ]).default('ACTIVE')
+        ])
     });
 
     // Get individual project
@@ -36,7 +36,7 @@ export function registerProjectRoutes(api, wrap, managers) {
     // Create project
     api.post('/projects', managers, wrap(async (req, res) => {
 
-        const data = projectSchema.parse(req.body);
+        const data = projectSchema.extend({status: projectSchema.shape.status.default('ACTIVE')}).parse(req.body);
 
         if (data.start_date && data.due_date &&
             data.due_date < data.start_date) {
@@ -217,3 +217,4 @@ export function registerProjectRoutes(api, wrap, managers) {
         }
     }));
 }
+
