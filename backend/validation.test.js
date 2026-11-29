@@ -1,0 +1,1 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {taskUpdate} from './validation.js';test('valid update',()=>assert.equal(taskUpdate.parse({status:'DONE',version:1}).version,1));test('reject invalid status and version',()=>assert.equal(taskUpdate.safeParse({status:'BAD',version:0}).success,false));

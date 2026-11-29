@@ -1,0 +1,12 @@
+CREATE TABLE organizations(id serial PRIMARY KEY,name text NOT NULL UNIQUE);
+CREATE TABLE users(id serial PRIMARY KEY,email text UNIQUE NOT NULL,password text NOT NULL);
+CREATE TABLE memberships(org_id int REFERENCES organizations,id int REFERENCES users,role text NOT NULL CHECK(role IN ('owner','manager','member','auditor')),PRIMARY KEY(org_id,id));
+CREATE TABLE projects(id serial PRIMARY KEY,org_id int REFERENCES organizations NOT NULL,name text NOT NULL,UNIQUE(org_id,id));
+CREATE TABLE tasks(id serial PRIMARY KEY,org_id int NOT NULL,project_id int NOT NULL,title text NOT NULL,status text NOT NULL DEFAULT 'TODO' CHECK(status IN ('TODO','IN_PROGRESS','DONE')),version int NOT NULL DEFAULT 1,created_at timestamptz DEFAULT now(),updated_at timestamptz DEFAULT now(),UNIQUE(org_id,id),FOREIGN KEY(org_id,project_id) REFERENCES projects(org_id,id));
+CREATE TABLE comments(id serial PRIMARY KEY,org_id int NOT NULL,task_id int NOT NULL,author int REFERENCES users,body text NOT NULL,FOREIGN KEY(org_id,task_id) REFERENCES tasks(org_id,id));
+CREATE TABLE audit(id bigserial PRIMARY KEY,org_id int REFERENCES organizations,actor int REFERENCES users,task_id int,action text NOT NULL,details jsonb NOT NULL,created_at timestamptz DEFAULT now());
+CREATE TABLE refresh_tokens(hash text PRIMARY KEY,user_id int REFERENCES users,org_id int REFERENCES organizations,expires timestamptz NOT NULL);
+CREATE TABLE notifications(event_id bigint PRIMARY KEY REFERENCES audit(id),org_id int REFERENCES organizations,message text NOT NULL);
+CREATE INDEX tasks_org_project ON tasks(org_id,project_id);
+CREATE INDEX audit_org ON audit(org_id,id DESC);
+INSERT INTO organizations(name) VALUES ('Demo Company'),('Other Company');
