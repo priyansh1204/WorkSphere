@@ -1,6 +1,8 @@
+> Current checkpoint: [completion notes](docs/COMPLETION.md), [architecture](docs/ARCHITECTURE.md), [incident runbook](docs/INCIDENTS.md), [integrations](docs/INTEGRATIONS.md).
+
 > Upgrade checkpoint: see [upgrade notes](docs/UPGRADE.md) for current changes, verification and remaining requirements.
 
-# WorkSphere — local MVP
+# WorkSphere — local assessment application
 
 Prerequisite: Docker Desktop with Linux containers and Compose. Open PowerShell in this folder.
 
@@ -21,9 +23,9 @@ docker compose down
 Database initialization runs only on first startup. `docker compose down -v` destroys all local data; use only for an intentional reset. Demo accounts are local-only; remove seeding before deployment. Do not commit .env.
 
 ## Architecture
-Browser -> Next.js -> Express -> PostgreSQL. Express sends tenant-filtered task data to FastAPI. Worker polls committed audit events and enqueues BullMQ jobs in Redis. Notification primary key prevents duplicate inserts. PostgreSQL row locks and task version checks prevent lost updates; update and audit insert share a transaction. SQL uses parameters and composite tenant foreign keys. Access tokens expire after 15 minutes; refresh tokens rotate and are stored hashed. Logout revokes refresh token, not already issued access tokens. UI tokens are in memory. Data fetching uses polling, not push.
+Browser -> Next.js -> Express -> PostgreSQL. Express sends tenant-filtered task data to FastAPI. Worker polls committed audit events and enqueues BullMQ jobs in Redis. Notification primary key prevents duplicate inserts. PostgreSQL row locks and task version checks prevent lost updates; update and audit insert share a transaction. SQL uses parameters and composite tenant foreign keys. Access tokens expire after 15 minutes; refresh tokens rotate and are stored hashed. Logout revokes the session and its access tokens. UI tokens are in memory. Data fetching uses polling and authenticated SSE.
 
-## Assessment status (not certified)
+## Historical MVP assessment status (superseded)
 1. Partial: responsive dashboard, login, forms, role-aware controls; separate role layouts missing.
 2. Partial: versioned project/task/comment/audit endpoints; invitations, teams, milestones, full CRUD and layered controllers missing.
 3. Partial: initial SQL schema, constraints and indexes; remaining entities and migration evolution missing.

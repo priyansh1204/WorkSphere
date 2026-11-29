@@ -17,3 +17,8 @@ jobs:
           python-version: '3.12'
       - run: pip install -r requirements.txt && pytest
         working-directory: analytics
+      - name: JavaScript syntax checks
+        run: find backend scripts -name '*.js' -o -name '*.mjs' | grep -v node_modules | xargs -r -n1 node --check
+      - name: Backend dependency audit
+        working-directory: backend
+        run: npm audit --audit-level=high

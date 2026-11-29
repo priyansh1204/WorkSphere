@@ -20,6 +20,7 @@ async function tokens(c,u,o,sid=crypto.randomUUID(),create=true){
  await c.query("INSERT INTO refresh_tokens(hash,user_id,org_id,expires,session_id) SELECT $1,$2,$3,expires,id FROM sessions WHERE id=$4",[hash(refresh),u,o,sid]);
  return {access:jwt.sign({sub:u,org:o,sid},secret,{expiresIn:'15m',algorithm:'HS256'}),refresh};
 }
+app.get('/openapi.json',(req,res)=>res.sendFile('openapi.json',{root:process.cwd()}));
 app.get('/health',wrap(async(req,res)=>{await db.query('SELECT 1');res.json({ok:true})}));
 const api=express.Router();app.use('/api/v1',api);
 registerPublicRegistrationRoutes(api, wrap);
