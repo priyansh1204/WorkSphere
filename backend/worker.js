@@ -1,5 +1,6 @@
 import { Queue, Worker } from 'bullmq';
 import { db } from './db.js';
+import {startDelivery,enqueueWebhook} from './integration-worker.js';
 
 const connection = {
     host: process.env.REDIS_HOST || 'redis',
@@ -13,7 +14,7 @@ const queue = new Queue('notifications', {
 const worker = new Worker(
     'notifications',
     async job => {
-        await db.query(
+        const c=await db.connect();try{await c.query('BEGIN');const result=await c.query(
             `INSERT INTO notifications(event_id, org_id, message)
              SELECT id, org_id, CASE action WHEN 'task.created' THEN 'Task created' WHEN 'task.deleted' THEN 'Task deleted' ELSE 'Task updated' END || ': ' || COALESCE(details->'after'->>'title',details->'before'->>'title','Task #' || task_id::text,'Activity')
              FROM audit
@@ -21,6 +22,7 @@ const worker = new Worker(
              ON CONFLICT DO NOTHING`,
             [job.data.id]
         );
+        if(result.rowCount)await enqueueWebhook(c,job.data.id);await c.query('COMMIT');}catch(e){await c.query('ROLLBACK');throw e}finally{c.release()}
     },
     { connection }
 );
@@ -78,3 +80,4 @@ async function poll() {
 console.log('WorkSphere notification worker started');
 
 poll();
+startDelivery();

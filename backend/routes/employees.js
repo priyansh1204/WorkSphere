@@ -74,6 +74,7 @@ export function registerEmployeeRoutes(api, wrap, managers) {
                 [req.user.org, email, data.role, tokenHash]
             );
 
+            await c.query("INSERT INTO integration_outbox(kind,payload) VALUES('invitation',$1)",[JSON.stringify({email,token})]);
             await c.query('COMMIT');
 
             res.status(201).json({
