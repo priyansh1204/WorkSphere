@@ -1,4 +1,5 @@
 import { registerCoreRoutes } from './routes/core.js';
+import { registerProjectRoutes } from './routes/projects.js';
 import express from 'express'; import cors from 'cors'; import helmet from 'helmet'; import rateLimit from 'express-rate-limit'; import jwt from 'jsonwebtoken'; import bcrypt from 'bcryptjs'; import crypto from 'node:crypto'; import {z} from 'zod'; import {db} from './db.js'; import {taskUpdate,name} from './validation.js';
 const app=express(); const secret=process.env.JWT_SECRET; if(!secret||secret.length<32) throw Error('JWT_SECRET too short');
 app.use(helmet(),cors({origin:'http://localhost:3000'}),express.json({limit:'64kb'}));
@@ -18,9 +19,9 @@ api.use(wrap(async(req,res,next)=>{let t;try{t=jwt.verify(req.headers.authorizat
 const managers=(req,res,next)=>['owner','manager'].includes(req.user.role)?next():res.sendStatus(403);
 const writers=(req,res,next)=>req.user.role!=='auditor'?next():res.sendStatus(403);
 registerCoreRoutes(api, wrap, managers);
+registerProjectRoutes(api, wrap, managers);
 for(const table of ['projects','tasks','audit','notifications'])api.get('/'+table,wrap(async(req,res)=>{const offset=z.coerce.number().int().min(0).max(100000).default(0).parse(req.query.offset);res.json((await db.query(`SELECT * FROM ${table} WHERE org_id=$1 ORDER BY ${table==='notifications'?'event_id':'id'} DESC LIMIT 100 OFFSET $2`,[req.user.org,offset])).rows)}));
 api.get('/me', (req,res)=>res.json(req.user));
-api.post('/projects',managers,wrap(async(req,res)=>res.status(201).json((await db.query('INSERT INTO projects(org_id,name) VALUES($1,$2) RETURNING *',[req.user.org,name.parse(req.body.name)])).rows[0])));
 api.post('/tasks',managers,wrap(async(req,res)=>{const x=z.object({project_id:z.number().int().positive(),title:name}).parse(req.body);res.status(201).json((await db.query('INSERT INTO tasks(org_id,project_id,title) VALUES($1,$2,$3) RETURNING *',[req.user.org,x.project_id,x.title])).rows[0])}));
 api.patch('/tasks/:id',writers,wrap(async(req,res)=>{const x=taskUpdate.parse(req.body),id=z.coerce.number().int().positive().parse(req.params.id),c=await db.connect();try{await c.query('BEGIN');const {rows:[old]}=await c.query('SELECT * FROM tasks WHERE org_id=$1 AND id=$2 FOR UPDATE',[req.user.org,id]);if(!old||old.version!==x.version){await c.query('ROLLBACK');return res.status(old?409:404).json({error:old?'Refresh task and retry':'Not found'})}const {rows:[t]}=await c.query('UPDATE tasks SET status=$1,version=version+1,updated_at=now() WHERE org_id=$2 AND id=$3 RETURNING *',[x.status,req.user.org,id]);await c.query('INSERT INTO audit(org_id,actor,task_id,action,details) VALUES($1,$2,$3,$4,$5)',[req.user.org,req.user.id,id,'task.updated',JSON.stringify({before:old,after:t})]);await c.query('COMMIT');res.json(t)}catch(e){await c.query('ROLLBACK');throw e}finally{c.release()}}));
 api.post('/tasks/:id/comments',writers,wrap(async(req,res)=>{const id=z.coerce.number().int().positive().parse(req.params.id);res.status(201).json((await db.query('INSERT INTO comments(org_id,task_id,author,body) VALUES($1,$2,$3,$4) RETURNING *',[req.user.org,id,req.user.id,name.parse(req.body.body)])).rows[0])}));
