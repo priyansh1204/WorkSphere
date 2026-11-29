@@ -1,3 +1,5 @@
+> Upgrade checkpoint: see [upgrade notes](docs/UPGRADE.md) for current changes, verification and remaining requirements.
+
 # WorkSphere — local MVP
 
 Prerequisite: Docker Desktop with Linux containers and Compose. Open PowerShell in this folder.

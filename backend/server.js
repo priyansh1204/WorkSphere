@@ -1,3 +1,4 @@
+import { migrate } from './migrate.js';
 import { registerCoreRoutes } from './routes/core.js';
 import { registerProjectRoutes } from './routes/projects.js';
 import { registerEmployeeRoutes } from './routes/employees.js';
@@ -5,7 +6,7 @@ import { registerTaskRoutes } from './routes/tasks.js';
 import { registerPublicRegistrationRoutes } from './routes/registration.js';
 import express from 'express'; import cors from 'cors'; import helmet from 'helmet'; import rateLimit from 'express-rate-limit'; import jwt from 'jsonwebtoken'; import bcrypt from 'bcryptjs'; import crypto from 'node:crypto'; import {z} from 'zod'; import {db} from './db.js'; import {taskUpdate,name} from './validation.js';
 const app=express(); const secret=process.env.JWT_SECRET; if(!secret||secret.length<32) throw Error('JWT_SECRET too short');
-app.use(helmet(),cors({origin:'http://localhost:3000'}),express.json({limit:'64kb'}));
+app.use(helmet(),cors({origin:process.env.FRONTEND_ORIGIN || 'http://localhost:3000'}),express.json({limit:'64kb'}));
 app.use((req,res,next)=>{res.set('X-Request-ID',crypto.randomUUID());next()});
 const wrap = f => (req, res, next) =>
   Promise.resolve()
@@ -30,6 +31,6 @@ for(const table of ['projects','audit','notifications'])api.get('/'+table,wrap(a
 api.get('/me', (req,res)=>res.json(req.user));
 api.post('/tasks/:id/comments',writers,wrap(async(req,res)=>{const id=z.coerce.number().int().positive().parse(req.params.id);res.status(201).json((await db.query('INSERT INTO comments(org_id,task_id,author,body) VALUES($1,$2,$3,$4) RETURNING *',[req.user.org,id,req.user.id,name.parse(req.body.body)])).rows[0])}));
 api.get('/tasks/:id/comments',wrap(async(req,res)=>res.json((await db.query('SELECT * FROM comments WHERE org_id=$1 AND task_id=$2 ORDER BY id LIMIT 100',[req.user.org,z.coerce.number().int().positive().parse(req.params.id)])).rows)));
-api.get('/analytics',wrap(async(req,res)=>{const {rows}=await db.query('SELECT status,created_at,updated_at FROM tasks WHERE org_id=$1 LIMIT 10000',[req.user.org]);const r=await fetch(process.env.ANALYTICS_URL+'/metrics',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(rows),signal:AbortSignal.timeout(5000)});if(!r.ok)return res.sendStatus(502);res.json(await r.json())}));
+api.get('/analytics',wrap(async(req,res)=>{const {rows}=await db.query('SELECT status,created_at,updated_at,project_id,assigned_to,due_date FROM tasks WHERE org_id=$1 LIMIT 10000',[req.user.org]);const r=await fetch(process.env.ANALYTICS_URL+'/metrics',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(rows),signal:AbortSignal.timeout(5000)});if(!r.ok)return res.sendStatus(502);res.json(await r.json())}));
 app.use((err,req,res,next)=>{console.error(JSON.stringify({requestId:res.get('X-Request-ID'),code:err.code||err.name}));res.status(err instanceof z.ZodError||err.code==='23503'?400:500).json({error:err instanceof z.ZodError||err.code==='23503'?'Invalid input':'Request failed'})});
-async function seed(){for(const [email,org] of [['owner@example.test',1],['other@example.test',2]]){const p=await bcrypt.hash(process.env.DEMO_PASSWORD,10);await db.query('INSERT INTO users(email,password) VALUES($1,$2) ON CONFLICT(email) DO NOTHING',[email,p]);await db.query("INSERT INTO memberships SELECT $1,id,'owner' FROM users WHERE email=$2 ON CONFLICT DO NOTHING",[org,email])}}await seed();app.listen(4000);
+async function seed(){for(const [email,org] of [['owner@example.test',1],['other@example.test',2]]){const p=await bcrypt.hash(process.env.DEMO_PASSWORD,10);await db.query('INSERT INTO users(email,password) VALUES($1,$2) ON CONFLICT(email) DO NOTHING',[email,p]);await db.query("INSERT INTO memberships SELECT $1,id,'owner' FROM users WHERE email=$2 ON CONFLICT DO NOTHING",[org,email])}}await migrate();await seed();app.listen(4000);
