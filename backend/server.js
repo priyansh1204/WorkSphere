@@ -1,5 +1,7 @@
 import { registerCoreRoutes } from './routes/core.js';
 import { registerProjectRoutes } from './routes/projects.js';
+import { registerEmployeeRoutes } from './routes/employees.js';
+import { registerPublicRegistrationRoutes } from './routes/registration.js';
 import express from 'express'; import cors from 'cors'; import helmet from 'helmet'; import rateLimit from 'express-rate-limit'; import jwt from 'jsonwebtoken'; import bcrypt from 'bcryptjs'; import crypto from 'node:crypto'; import {z} from 'zod'; import {db} from './db.js'; import {taskUpdate,name} from './validation.js';
 const app=express(); const secret=process.env.JWT_SECRET; if(!secret||secret.length<32) throw Error('JWT_SECRET too short');
 app.use(helmet(),cors({origin:'http://localhost:3000'}),express.json({limit:'64kb'}));
@@ -12,6 +14,7 @@ const hash=s=>crypto.createHash('sha256').update(s).digest('hex');
 async function tokens(c,u,o){const refresh=crypto.randomBytes(32).toString('hex');await c.query("INSERT INTO refresh_tokens VALUES($1,$2,$3,now()+interval '7 days')",[hash(refresh),u,o]);return {access:jwt.sign({sub:u,org:o},secret,{expiresIn:'15m'}),refresh};}
 app.get('/health',wrap(async(req,res)=>{await db.query('SELECT 1');res.json({ok:true})}));
 const api=express.Router();app.use('/api/v1',api);
+registerPublicRegistrationRoutes(api, wrap);
 api.post('/login',rateLimit({windowMs:60000,limit:20}),wrap(async(req,res)=>{const x=z.object({email:z.string().email(),password:z.string().max(200)}).parse(req.body);const {rows:[u]}=await db.query('SELECT u.*,m.org_id FROM users u JOIN memberships m ON m.id=u.id WHERE email=$1 ORDER BY org_id LIMIT 1',[x.email]);if(!u||!await bcrypt.compare(x.password,u.password))return res.status(401).json({error:'Invalid credentials'});res.json(await tokens(db,u.id,u.org_id));}));
 api.post('/refresh',wrap(async(req,res)=>{const r=z.string().length(64).parse(req.body.refresh);const c=await db.connect();try{await c.query('BEGIN');const {rows:[t]}=await c.query('DELETE FROM refresh_tokens WHERE hash=$1 AND expires>now() RETURNING *',[hash(r)]);if(!t){await c.query('ROLLBACK');return res.sendStatus(401)}const out=await tokens(c,t.user_id,t.org_id);await c.query('COMMIT');res.json(out)}catch(e){await c.query('ROLLBACK');throw e}finally{c.release()}}));
 api.post('/logout',wrap(async(req,res)=>{await db.query('DELETE FROM refresh_tokens WHERE hash=$1',[hash(z.string().length(64).parse(req.body.refresh))]);res.sendStatus(204)}));
@@ -20,6 +23,7 @@ const managers=(req,res,next)=>['owner','manager'].includes(req.user.role)?next(
 const writers=(req,res,next)=>req.user.role!=='auditor'?next():res.sendStatus(403);
 registerCoreRoutes(api, wrap, managers);
 registerProjectRoutes(api, wrap, managers);
+registerEmployeeRoutes(api, wrap, managers);
 for(const table of ['projects','tasks','audit','notifications'])api.get('/'+table,wrap(async(req,res)=>{const offset=z.coerce.number().int().min(0).max(100000).default(0).parse(req.query.offset);res.json((await db.query(`SELECT * FROM ${table} WHERE org_id=$1 ORDER BY ${table==='notifications'?'event_id':'id'} DESC LIMIT 100 OFFSET $2`,[req.user.org,offset])).rows)}));
 api.get('/me', (req,res)=>res.json(req.user));
 api.post('/tasks',managers,wrap(async(req,res)=>{const x=z.object({project_id:z.number().int().positive(),title:name}).parse(req.body);res.status(201).json((await db.query('INSERT INTO tasks(org_id,project_id,title) VALUES($1,$2,$3) RETURNING *',[req.user.org,x.project_id,x.title])).rows[0])}));
