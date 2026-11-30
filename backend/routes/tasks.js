@@ -40,6 +40,7 @@ export function registerTaskRoutes(api, wrap, managers, writers) {
 
         const values = [req.user.org];
         const conditions = ['t.org_id = $1'];
+        if (req.query.include_archived !== 'true') conditions.push("p.status <> 'ARCHIVED'");
 
         for (const field of [
             'project_id', 'assigned_to', 'status', 'priority'
@@ -111,6 +112,12 @@ export function registerTaskRoutes(api, wrap, managers, writers) {
 
         try {
             await c.query('BEGIN');
+            await c.query('SELECT id FROM organizations WHERE id=$1 FOR UPDATE',[req.user.org]);
+            const project=await c.query('SELECT status FROM projects WHERE org_id=$1 AND id=$2 FOR UPDATE',[req.user.org,data.project_id]);
+            if (!project.rowCount || project.rows[0].status==='ARCHIVED') {
+                await c.query('ROLLBACK');
+                return res.status(project.rowCount?409:404).json({error:'Project unavailable'});
+            }
 
             const { rows: [task] } = await c.query(
                 `INSERT INTO tasks
