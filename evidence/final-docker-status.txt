@@ -1,0 +1,9 @@
+﻿NAME                     IMAGE                        COMMAND                  SERVICE     CREATED             STATUS                  PORTS
+worksphere-analytics-1   worksphere-analytics         "uvicorn main:app --ΓÇª"   analytics   41 minutes ago      Up 41 minutes           
+worksphere-api-1         worksphere-api               "docker-entrypoint.sΓÇª"   api         37 minutes ago      Up 37 minutes           127.0.0.1:4000->4000/tcp
+worksphere-db-1          postgres:16-alpine           "docker-entrypoint.sΓÇª"   db          17 hours ago        Up 17 hours (healthy)   5432/tcp
+worksphere-frontend-1    worksphere-frontend          "docker-entrypoint.sΓÇª"   frontend    41 minutes ago      Up 41 minutes           127.0.0.1:3000->3000/tcp
+worksphere-mailpit-1     axllent/mailpit:v1.27        "/mailpit"               mailpit     16 hours ago        Up 16 hours (healthy)   127.0.0.1:8025->8025/tcp
+worksphere-minio-1       chrislusf/seaweedfs:latest   "/entrypoint.sh servΓÇª"   minio       16 hours ago        Up 16 hours             127.0.0.1:8333->8333/tcp
+worksphere-redis-1       redis:7-alpine               "docker-entrypoint.sΓÇª"   redis       About an hour ago   Up About an hour        6379/tcp
+worksphere-worker-1      worksphere-worker            "docker-entrypoint.sΓÇª"   worker      37 minutes ago      Up 37 minutes           
