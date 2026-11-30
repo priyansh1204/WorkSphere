@@ -8,18 +8,26 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm ci && npm test
+      - run: npm ci && npm test && npm audit --omit=dev --audit-level=high
         working-directory: backend
-      - run: npm ci && npm run build
+      - run: npm ci && npm run build && npm audit --omit=dev --audit-level=high
         working-directory: frontend
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install -r requirements.txt && pytest
+      - run: pip install -r requirements.txt && pytest -q
         working-directory: analytics
       - name: JavaScript syntax checks
         run: find backend scripts -name '*.js' -o -name '*.mjs' | grep -v node_modules | xargs -r -n1 node --check
-      - name: Backend dependency audit
-        working-directory: backend
-        run: npm audit --audit-level=high
-
+      - name: Compose integration tests
+        run: |
+          printf 'DB_PASSWORD=ci-db-only\nJWT_SECRET=ci-only-random-looking-secret-not-for-production\nDEMO_PASSWORD=CI-demo-only-123!\n' > .env
+          docker compose up --build -d
+          for i in $(seq 1 60); do curl -fsS http://localhost:4000/health && break; sleep 2; done
+          DEMO_PASSWORD='CI-demo-only-123!' node scripts/smoke.mjs
+      - name: Diagnostics
+        if: failure()
+        run: docker compose logs --tail=50
+      - name: Cleanup
+        if: always()
+        run: docker compose down -v

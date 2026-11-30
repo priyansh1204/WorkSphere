@@ -1,0 +1,17 @@
+# WorkSphere consolidated upgrade
+
+This archive is a source upgrade, not a certified completed assessment. Keep your existing Git repository and .env. The existing database and object volumes must be preserved.
+
+## Windows installation
+1. Stop any public quick tunnel. Back up PostgreSQL and object storage. Extract the ZIP into a separate directory. Copy its contents (including .github) into your existing WorkSphere directory; never delete .git or .env.
+2. From the existing directory run `git switch -c feature/final-completion` before copying, then `powershell -ExecutionPolicy Bypass -File scripts/prepare.ps1`. This resolves the AWS SDK dependency and updates the lockfile before building. Internet access to npm is required. The included lockfile is the original, not a verified AWS SDK lockfile.
+3. Run `docker compose exec -T api npm audit --omit=dev` and the frontend equivalent. Do not suppress high severity failures. Run `docker compose exec -T api node --version` and open http://localhost:3000.
+4. Run the smoke script using Node 22 and the actual demo password in your environment: `node scripts/smoke.mjs`. It creates synthetic records. The existing capstone script requires a second manager account. Run it separately with the appropriate credentials.
+5. To grant a trusted existing account platform overview access, run `docker compose exec -T db psql -U worksphere -d worksphere -c "UPDATE users SET platform_admin=true WHERE email='owner@example.test';"` locally only. The platform overview exposes organization names and counts, not individual tenant records. Do not grant this to ordinary users.
+6. Inspect `git diff`, scan source and history for secrets, stage intended changes and push the feature branch. Open a pull request into main and require the checks job. Configure branch protection in GitHub if your plan supports it. Do not claim an independent review if you reviewed your own PR.
+
+## Deployment
+On a cloud VM with Docker, point a domain A/AAAA record to it, restrict firewall to SSH (trusted IP), HTTP and HTTPS. Keep database and Redis internal. Set unique secrets, SMTP provider configuration and WORKSPHERE_DOMAIN in .env. Do not use public demo passwords. Set SEED_DEMO=false for production and provision a trusted owner before exposing the app. Run scripts/prepare.sh then `docker compose -f compose.yaml -f compose.production.yaml up -d`. Caddy obtains TLS certificates when DNS and ports are correct. The API is proxied under /api/v1. This configuration is not a deployed service. Cloudflare Quick Tunnel is only a temporary demo, not production hosting.
+
+## Verification limitations
+The sandbox cannot reach npm and has no Docker daemon; new dependency resolution, build, live integration, audit, cloud deployment and GitHub checks are unverified. The previous 8 local tests and capstone evidence are historical, not proof of this upgrade. No marks or completion percentage are certified. Remaining requirements include full frontend component/Playwright coverage, full API schemas, platform administration beyond overview, comprehensive workflow rules, independent service secret rotation, job replay and dead-letter recovery, signed inbound webhook verification, registry publishing and approval-gated deployment/rollback, monitoring, backup restore and all incident drills. See the handbook and existing docs. Do not claim these are complete until demonstrated.

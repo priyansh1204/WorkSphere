@@ -1,4 +1,4 @@
-﻿
+
 services:
   db:
     image: postgres:16-alpine
@@ -55,8 +55,13 @@ services:
       DEMO_PASSWORD: ${DEMO_PASSWORD:?set DEMO_PASSWORD}
       REDIS_HOST: redis
       ANALYTICS_URL: http://analytics:8000
-      SMTP_HOST: mailpit
-      SMTP_PORT: "1025"
+      ANALYTICS_KEY: ${JWT_SECRET}
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_FROM: ${SMTP_FROM:-no-reply@example.test}
       MINIO_ENDPOINT: minio
       MINIO_PORT: "8333"
       MINIO_ACCESS_KEY: worksphere
@@ -81,6 +86,8 @@ services:
 
   analytics:
     build: ./analytics
+    environment:
+      ANALYTICS_KEY: ${JWT_SECRET}
 
   frontend:
     build: ./frontend

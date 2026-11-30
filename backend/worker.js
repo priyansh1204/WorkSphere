@@ -1,3 +1,4 @@
+import {reminders} from './routes/automation.js';
 import { Queue, Worker } from 'bullmq';
 import { db } from './db.js';
 import {startDelivery,enqueueWebhook} from './integration-worker.js';
@@ -16,7 +17,7 @@ const worker = new Worker(
     async job => {
         const c=await db.connect();try{await c.query('BEGIN');const result=await c.query(
             `INSERT INTO notifications(event_id, org_id, message)
-             SELECT id, org_id, CASE action WHEN 'task.created' THEN 'Task created' WHEN 'task.deleted' THEN 'Task deleted' ELSE 'Task updated' END || ': ' || COALESCE(details->'after'->>'title',details->'before'->>'title','Task #' || task_id::text,'Activity')
+             SELECT id, org_id, CASE action WHEN 'task.created' THEN 'Task created' WHEN 'task.deleted' THEN 'Task deleted' WHEN 'task.overdue' THEN 'Overdue reminder' ELSE 'Task updated' END || ': ' || COALESCE(details->'after'->>'title',details->'before'->>'title','Task #' || task_id::text,'Activity')
              FROM audit
              WHERE id = $1
              ON CONFLICT DO NOTHING`,
@@ -81,3 +82,5 @@ console.log('WorkSphere notification worker started');
 
 poll();
 startDelivery();
+async function reminderLoop(){try{await reminders()}catch(e){console.error("Reminder scan failed",e.code||e.name)}finally{setTimeout(reminderLoop,60000)}}
+reminderLoop();
