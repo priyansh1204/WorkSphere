@@ -1,8 +1,7 @@
 import {db} from '../db.js';
 import {z} from 'zod';
-import {Client} from 'minio';
+import {storage} from '../storage.js';
 import {randomUUID} from 'node:crypto';
-const storage=new Client({endPoint:'minio',port:8333,useSSL:false,accessKey:process.env.MINIO_USER||'worksphere',secretKey:process.env.MINIO_PASSWORD||'local-storage-demo-only'});
 const bucket='attachments';
 const id=z.coerce.number().int().positive();
 export function registerIntegrations(api,wrap,managers){

@@ -49,3 +49,6 @@ No Docker runtime was available when this package was generated. JavaScript synt
 - Submit two PATCH requests with the same task version and tenant A access token: one should succeed, the other should return 409. Inspect audit and notifications endpoints.
 - Verify invalid status returns 400 and missing access token returns 401.
 - Capture actual test output, screenshots and GitHub Actions results. Never fabricate evidence.
+
+## Consolidated upgrade
+Read [FINAL-START-HERE.md](FINAL-START-HERE.md) before building this revision. Run the preparation script to resolve the replacement S3 SDK and regenerate the backend lockfile. The new workflow and deployment configuration require live verification. Use `scripts/backup.ps1` for a database archive outside the repository; object storage requires a separate backup.

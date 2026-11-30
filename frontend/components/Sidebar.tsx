@@ -4,15 +4,18 @@ interface SidebarProps {
     activePage: string;
     onNavigate: (page: string) => void;
     role: string;
+    platformAdmin?: boolean;
 }
 
 const menuItems = [
+    { name: 'Platform', icon: '▤' },
     { name: 'Dashboard', icon: '▦' },
     { name: 'Projects', icon: '▣' },
     { name: 'Tasks', icon: '✓' },
     { name: 'Employees', icon: '♙' },
     { name: 'Teams', icon: '♟' },
     { name: 'Analytics', icon: '▥' },
+    { name: 'Workflow', icon: '↻' },
     { name: 'Notifications', icon: '♢' },
     { name: 'Audit Logs', icon: '◷' }
 ];
@@ -20,11 +23,12 @@ const menuItems = [
 export default function Sidebar({
     activePage,
     onNavigate,
-    role
+    role, platformAdmin
 }: SidebarProps) {
 
     const visibleItems = menuItems.filter(item => {
-        if (item.name === 'Employees') {
+        if(item.name==='Platform')return !!platformAdmin;
+        if (['Employees','Workflow'].includes(item.name)) {
             return ['owner', 'manager'].includes(role);
         }
 

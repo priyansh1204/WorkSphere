@@ -1,7 +1,8 @@
 from datetime import datetime, date, timezone
 from typing import Literal
 from collections import Counter
-from fastapi import FastAPI
+import os, secrets
+from fastapi import FastAPI, Header, HTTPException, Depends
 from pydantic import BaseModel
 app=FastAPI(title='WorkSphere Analytics')
 class Task(BaseModel):
@@ -13,7 +14,13 @@ class Task(BaseModel):
     due_date: datetime | date | None = None
 @app.get('/health')
 def health(): return {'ok':True}
-@app.post('/metrics')
+def authenticate(x_service_key: str = Header(default='')):
+    expected=os.environ.get('ANALYTICS_KEY')
+    if not expected or not secrets.compare_digest(x_service_key,expected):
+        raise HTTPException(401,'Invalid service credentials')
+@app.get('/ready')
+def ready(): return {'ok':bool(os.environ.get('ANALYTICS_KEY'))}
+@app.post('/metrics', dependencies=[Depends(authenticate)])
 def metrics(tasks:list[Task]):
     done=[t for t in tasks if t.status=='DONE']
     today=datetime.now(timezone.utc).date()

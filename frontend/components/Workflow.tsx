@@ -1,0 +1,2 @@
+import {Props,useData,send} from '../lib/workspace';import {Panel,State} from './Shared';
+export default function Workflow({token,run}:Props){const q=useData<{overdue_reminders:boolean}>(token,'/workflow');return <Panel title="Workflow automation"><State query={q}/>{q.data&&<label><input type="checkbox" checked={q.data.overdue_reminders} onChange={e=>{const enabled=e.target.checked;void run(()=>send(token,'/workflow','PUT',{overdue_reminders:enabled}))}}/> Send one overdue task notification per day</label>}</Panel>}
