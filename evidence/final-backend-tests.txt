@@ -1,0 +1,26 @@
+﻿
+> worksphere-api@1.0.0 test
+> node --test
+
+TAP version 13
+# Subtest: valid update
+ok 1 - valid update
+  ---
+  duration_ms: 10.70903
+  type: 'test'
+  ...
+# Subtest: reject invalid status and version
+ok 2 - reject invalid status and version
+  ---
+  duration_ms: 1.363974
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1934.137962
